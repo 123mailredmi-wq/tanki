@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Танчики (Battle City)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    color: #f4f4f4;
+    font-family: "Press Start 2P", "Courier New", Consolas, monospace;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    font-smooth: never;
+    text-rendering: optimizeSpeed;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+  }
+
+  button {
+    font-family: inherit;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    background: none;
+    border: none;
+    outline: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+  }
+
+  #stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+    overflow: hidden;
+    line-height: 0;
+  }
+
+  #game-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+  }
+
+  #game-frame.arcade-border {
+    border: 4px solid #3c3c44;
+    outline: 2px solid #000000;
+  }
+
+  #game {
+    display: block;
+    background: #000000;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+  }
+
+  .overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.78);
+    z-index: 10;
+    padding: 16px;
+    line-height: 1.4;
+    overflow-y: auto;
+  }
+
+  .overlay.deep {
+    background: rgba(0, 0, 0, 0.88);
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .top-score-bar {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #000000;
+    padding: 0 16px;
+  }
+
+  .top-score-bar .hi-val {
+    color: #fcf088;
+  }
+
+  .top-gp {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+    font-size: 10px;
+    color: #8c8c98;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .top-gp.connected {
+    color: #94e870;
+  }
+
+  #logo-canvas {
+    display: block;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+    margin-bottom: 34px;
+    max-width: 92vw;
+    height: auto;
+  }
+
+  .cursor-tank {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+    visibility: hidden;
+  }
+
+  .cursor-tank.sm {
+    width: 20px;
+    height: 20px;
+  }
+
+  .is-active > .cursor-tank,
+  .active > .cursor-tank {
+    visibility: visible;
+  }
+
+  .main-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: #e4e4ec;
+    text-shadow: 2px 2px 0 #000000;
+    text-align: left;
+    padding: 2px 4px;
+  }
+
+  .menu-item.active,
+  .menu-item:hover {
+    color: #f4f090;
+  }
+
+  .center-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 780px;
+  }
+
+  .screen-title {
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: #f4f090;
+    text-shadow: 3px 3px 0 #000000;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .retro-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 660px;
+    margin-bottom: 20px;
+  }
+
+  .retro-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 4px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #d8d8e0;
+    text-shadow: 2px 2px 0 #000000;
+    cursor: pointer;
+  }
+
+  .retro-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .retro-row.active,
+  .retro-row:hover {
+    color: #f4f090;
+  }
+
+  .retro-row.active > .retro-row-left > .cursor-tank {
+    visibility: visible;
+  }
+
+  .retro-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .retro-arrow {
+    font-size: 12px;
+    color: #888898;
+    padding: 2px 4px;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .retro-row.active .retro-arrow,
+  .retro-arrow:hover {
+    color: #ffffff;
+  }
+
+  .retro-val {
+    min-width: 148px;
+    text-align: center;
+    color: #a8d8ff;
+    font-size: 12px;
+  }
+
+  .retro-val.on {
+    color: #94e870;
+  }
+
+  .retro-val.off {
+    color: #8c8c9c;
+  }
+
+  .retro-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: #dcdce4;
+    text-shadow: 2px 2px 0 #000000;
+    padding: 4px 6px;
+  }
+
+  .retro-action.active,
+  .retro-action:hover {
+    color: #f4f090;
+  }
+
+  .retro-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .lobby-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+    margin-bottom: 22px;
+  }
+
+  .slot-card {
+    width: 156px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 6px 4px;
+    cursor: pointer;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .slot-title {
+    font-size: 14px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    color: #787888;
+  }
+
+  .slot-preview {
+    width: 48px;
+    height: 48px;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+    margin-bottom: 10px;
+  }
+
+  .slot-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .slot-color-name {
+    min-width: 96px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .slot-mini-btn {
+    font-size: 11px;
+    color: #dcdce4;
+    padding: 0 3px;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .slot-mini-btn:hover {
+    color: #f4f090;
+  }
+
+  .slot-device {
+    font-size: 8px;
+    color: #b4b4c4;
+    line-height: 1.6;
+  }
+
+  .slot-join-msg {
+    font-size: 9px;
+    color: #7e7e90;
+    line-height: 1.8;
+    padding: 18px 0;
+  }
+
+  .slot-join-msg b {
+    color: #e4e4ec;
+  }
+
+  .lobby-meta {
+    font-size: 10px;
+    color: #9e9eb0;
+    margin-bottom: 14px;
+    text-align: center;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .lobby-meta .cheat-tag {
+    color: #ff7858;
+    margin-left: 14px;
+  }
+
+  .editor-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  #editor-canvas {
+    border: 2px solid #9c9ca8;
+    background: #000000;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .editor-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 210px;
+  }
+
+  .tile-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tile-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: #c8c8d4;
+    text-shadow: 2px 2px 0 #000000;
+    padding: 2px 0;
+  }
+
+  .tile-btn.active,
+  .tile-btn:hover {
+    color: #f4f090;
+  }
+
+  .tile-btn.active > .cursor-tank {
+    visibility: visible;
+  }
+
+  .tile-swatch {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #606070;
+    background: #000000;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    flex-shrink: 0;
+  }
+
+  .editor-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .editor-toast {
+    font-size: 10px;
+    color: #94e870;
+    min-height: 16px;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  .stat-line {
+    font-size: 12px;
+    color: #e4e4ec;
+    text-shadow: 2px 2px 0 #000000;
+    margin: 5px 0;
+    text-align: center;
+  }
+
+  .stat-line b {
+    color: #f4f090;
+  }
+
+  .stat-reason {
+    font-size: 11px;
+    color: #ff7868;
+    margin-bottom: 12px;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  @media (max-width: 720px) {
+    .top-score-bar { font-size: 10px; gap: 18px; top: 10px; }
+    .top-gp { font-size: 8px; top: 28px; right: 12px; }
+    .menu-item { font-size: 14px; gap: 10px; }
+    .screen-title { font-size: 15px; margin-bottom: 16px; }
+    .retro-row { font-size: 10px; }
+    .retro-val { min-width: 104px; font-size: 10px; }
+    .slot-card { width: 132px; }
+    .lobby-grid { gap: 12px; }
+  }
+
+  @media (max-height: 600px) {
+    .top-score-bar { top: 8px; font-size: 10px; }
+    #logo-canvas { margin-bottom: 18px; max-height: 64px; }
+    .main-nav { gap: 12px; }
+    .menu-item { font-size: 14px; }
+    .screen-title { font-size: 15px; margin-bottom: 12px; }
+    .retro-list { gap: 8px; margin-bottom: 12px; }
+    .lobby-grid { margin-bottom: 10px; gap: 10px; }
+    .slot-preview { width: 40px; height: 40px; margin-bottom: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage-wrap">
+    <div id="game-frame">
+      <canvas id="game" width="280" height="224"></canvas>
+    </div>
+
+    <!-- 1. ГЛАВНОЕ МЕНЮ -->
+    <div id="menu-overlay" class="overlay">
+      <div class="top-score-bar">
+        <span>I-&nbsp;&nbsp;&nbsp;&nbsp;00</span>
+        <span class="hi-val" id="menu-hi">HI- 00000</span>
+      </div>
+      <div class="top-gp" id="gp-status"></div>
+
+      <canvas id="logo-canvas" width="396" height="64" aria-label="ТАНЧИКИ"></canvas>
+
+      <div class="main-nav" id="main-nav">
+        <button class="menu-item active" data-midx="0" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>ИГРАТЬ</span>
+        </button>
+        <button class="menu-item" data-midx="1" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>НАСТРОЙКИ</span>
+        </button>
+        <button class="menu-item" data-midx="2" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>КОНСТРУКТОР КАРТ</span>
+        </button>
+        <button class="menu-item" data-midx="3" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>ЧИТЫ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. ЭКРАН «ИГРАТЬ» (ЛОББИ ДО 4 ИГРОКОВ) -->
+    <div id="lobby-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title">ВЫБОР ИГРОКОВ</div>
+        <div class="lobby-grid" id="lobby-grid"></div>
+
+        <div class="retro-list" style="max-width:520px;margin-bottom:10px;">
+          <div class="retro-row" data-lrow="0" id="lobby-names-row">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>ИМЕНА НАД ТАНКАМИ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-ldir="-1" type="button">&lt;</button>
+              <span class="retro-val on" id="val-showNames">ВКЛ</span>
+              <button class="retro-arrow" data-ldir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-lrow="1" id="lobby-lives-row">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>ЖИЗНИ КАЖДОМУ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-ldir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-lives">3</span>
+              <button class="retro-arrow" data-ldir="1" type="button">&gt;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-meta">
+          <span id="lobby-map-badge">КЛАССИКА 13×13</span>
+          <span class="cheat-tag" id="lobby-cheat-badge"></span>
+        </div>
+
+        <div class="retro-actions-row">
+          <button class="retro-action active" id="lobby-start" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>НАЧАТЬ БОЙ</span>
+          </button>
+          <button class="retro-action" id="lobby-back" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>НАЗАД</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ЭКРАН «НАСТРОЙКИ» -->
+    <div id="settings-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title">НАСТРОЙКИ</div>
+        <div class="retro-list" id="settings-list">
+          <div class="retro-row active" data-sidx="0">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>СЛОЖНОСТЬ ИИ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-aiLevel">УМНЫЙ</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="1">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>СКОРОСТЬ ВРАГОВ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-enemySpeed">НОРМА</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="2">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>СКОРОСТЬ ПУЛЬ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-bulletSpeed">НОРМА</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="3">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>РАЗМЕР КАРТЫ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-mapSize">13×13</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="4">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>ОГОНЬ ПО СВОИМ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="val-friendlyFire">ВЫКЛ</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="5">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>РЕЖИМ КАРТ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val" id="val-mapMode">КЛАССИКА</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-sidx="6">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>ЗВУК</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-dir="-1" type="button">&lt;</button>
+              <span class="retro-val on" id="val-sound">ВКЛ</span>
+              <button class="retro-arrow" data-dir="1" type="button">&gt;</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="retro-action" id="settings-back" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>НАЗАД</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. ЭКРАН «КОНСТРУКТОР КАРТ» -->
+    <div id="editor-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title" id="ed-title">КОНСТРУКТОР 13×13</div>
+        <div class="editor-layout">
+          <canvas id="editor-canvas" width="208" height="208"></canvas>
+          <div class="editor-side">
+            <div class="tile-palette" id="tile-palette">
+              <button class="tile-btn active" data-tile="B" type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="B"></canvas>
+                <span>КИРПИЧ</span>
+              </button>
+              <button class="tile-btn" data-tile="S" type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="S"></canvas>
+                <span>БЕТОН</span>
+              </button>
+              <button class="tile-btn" data-tile="W" type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="W"></canvas>
+                <span>ВОДА</span>
+              </button>
+              <button class="tile-btn" data-tile="T" type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="T"></canvas>
+                <span>КУСТЫ</span>
+              </button>
+              <button class="tile-btn" data-tile="I" type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="I"></canvas>
+                <span>ЛЁД</span>
+              </button>
+              <button class="tile-btn" data-tile="." type="button">
+                <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+                <canvas class="tile-swatch" width="16" height="16" data-swatch="."></canvas>
+                <span>ЛАСТИК</span>
+              </button>
+            </div>
+
+            <div class="editor-actions">
+              <button class="retro-action" id="ed-save" type="button"><span>СОХРАНИТЬ</span></button>
+              <button class="retro-action" id="ed-play" type="button"><span>ИГРАТЬ</span></button>
+              <button class="retro-action" id="ed-clear" type="button"><span>ОЧИСТИТЬ</span></button>
+              <button class="retro-action" id="ed-back" type="button"><span>НАЗАД</span></button>
+            </div>
+            <div class="editor-toast" id="ed-toast"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. ЭКРАН «ЧИТЫ» -->
+    <div id="cheats-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title">ЧИТЫ</div>
+        <div class="retro-list" id="cheats-list" style="max-width:560px;">
+          <div class="retro-row active" data-cidx="0">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>БЕССМЕРТИЕ ИГРОКОВ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-cdir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="cheat-godMode">ВЫКЛ</span>
+              <button class="retro-arrow" data-cdir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-cidx="1">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>БЕСКОНЕЧНЫЕ ЖИЗНИ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-cdir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="cheat-infLives">ВЫКЛ</span>
+              <button class="retro-arrow" data-cdir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-cidx="2">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>МАКС. ГРЕЙД 3★</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-cdir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="cheat-maxGrade">ВЫКЛ</span>
+              <button class="retro-arrow" data-cdir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-cidx="3">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>ЗАМОРОЗКА ВРАГОВ</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-cdir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="cheat-freezeEnemies">ВЫКЛ</span>
+              <button class="retro-arrow" data-cdir="1" type="button">&gt;</button>
+            </div>
+          </div>
+
+          <div class="retro-row" data-cidx="4">
+            <div class="retro-row-left">
+              <canvas class="cursor-tank sm" width="16" height="16"></canvas>
+              <span>БЕТОН ВОКРУГ ОРЛА</span>
+            </div>
+            <div class="retro-control">
+              <button class="retro-arrow" data-cdir="-1" type="button">&lt;</button>
+              <span class="retro-val off" id="cheat-steelBase">ВЫКЛ</span>
+              <button class="retro-arrow" data-cdir="1" type="button">&gt;</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="retro-action" id="cheats-back" type="button">
+          <canvas class="cursor-tank" width="16" height="16"></canvas>
+          <span>НАЗАД</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ПАУЗА -->
+    <div id="pause-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title">ПАУЗА</div>
+        <div class="main-nav">
+          <button class="menu-item active" id="pause-resume" data-pidx="0" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>ПРОДОЛЖИТЬ</span>
+          </button>
+          <button class="menu-item" id="pause-restart" data-pidx="1" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>ЗАНОВО</span>
+          </button>
+          <button class="menu-item" id="pause-menu" data-pidx="2" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>В ГЛАВНОЕ МЕНЮ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ОКОНЧАНИЕ ИГРЫ -->
+    <div id="gameover-overlay" class="overlay deep hidden">
+      <div class="center-stack">
+        <div class="screen-title" id="go-title">GAME OVER</div>
+        <div class="stat-reason" id="go-reason">БАЗА УНИЧТОЖЕНА</div>
+        <div class="stat-line">УРОВЕНЬ <b id="go-stage">1</b></div>
+        <div id="go-scores"></div>
+        <div class="stat-line" style="margin-top:8px;margin-bottom:22px;">РЕКОРД <b id="go-hi">0</b></div>
+        <div class="main-nav">
+          <button class="menu-item active" id="go-retry" data-gidx="0" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>ИГРАТЬ СНОВА</span>
+          </button>
+          <button class="menu-item" id="go-menu" data-gidx="1" type="button">
+            <canvas class="cursor-tank" width="16" height="16"></canvas>
+            <span>В ГЛАВНОЕ МЕНЮ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="sprites.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
